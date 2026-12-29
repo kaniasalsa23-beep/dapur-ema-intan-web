@@ -1,0 +1,212 @@
+/* Google Fonts: Playfair Display (brand & headlines) & Plus Jakarta Sans (UI) */
+@import url("https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,600;0,700;0,800;1,500;1,600&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap");
+
+/* ==========================================================================
+   Dapur Ema Intan — Kuningan Farm-to-Table Design System
+   Palet: Hijau Padi Tua (#1E3A2A, #2D4F38), Hijau Terasering (#5E8C54, #7DA86B),
+          Kuning Emas Panen (#D99B26), Krem Beras (#FAF6EE, #F3ECDE),
+          Cokelat Gula Aren (#8C4A27), Merah Peringatan (#B91C1C / #FEF2F2)
+   ========================================================================== */
+
+:root {
+  --padi-tua: #1E3A2A;
+  --padi-hutan: #2D4F38;
+  --terasering: #5E8C54;
+  --terasering-muda: #7DA86B;
+  --emas-panen: #D99B26;
+  --emas-hover: #C2861B;
+  --krem-beras: #FAF6EE;
+  --krem-kartu: #F3ECDE;
+  --gula-aren: #8C4A27;
+  --alert-merah: #B91C1C;
+  --alert-latar: #FEF2F2;
+  --tinta-utama: #1C2B21;
+  --tinta-redup: #4D5E52;
+  --garis-halus: rgba(30, 58, 42, 0.12);
+}
+
+html {
+  scroll-behavior: smooth;
+  background-color: var(--krem-beras);
+  color: var(--tinta-utama);
+}
+
+body {
+  font-family: "Plus Jakarta Sans", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  background-color: var(--krem-beras);
+  color: var(--tinta-utama);
+  margin: 0;
+  line-height: 1.55;
+  -webkit-font-smoothing: antialiased;
+}
+
+.font-serif-brand {
+  font-family: "Playfair Display", Georgia, "Times New Roman", serif;
+}
+
+.font-ui {
+  font-family: "Plus Jakarta Sans", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+}
+
+/* Soft Glassmorphism over Sawah Hero */
+.glass-card {
+  background: rgba(250, 246, 238, 0.86);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  border: 1px solid rgba(255, 255, 255, 0.68);
+  box-shadow: 0 12px 32px -12px rgba(30, 58, 42, 0.18), 0 2px 6px rgba(30, 58, 42, 0.06);
+}
+
+.warm-card {
+  background: #FFFFFF;
+  border: 1px solid rgba(30, 58, 42, 0.09);
+  box-shadow: 0 10px 28px -16px rgba(30, 58, 42, 0.22), 0 2px 8px rgba(140, 74, 39, 0.04);
+}
+
+.warm-card-cream {
+  background: var(--krem-kartu);
+  border: 1px solid rgba(30, 58, 42, 0.09);
+  box-shadow: 0 8px 24px -16px rgba(30, 58, 42, 0.18);
+}
+
+/* Subtle Contour Lines (Garis Terasering Sawah) Background Pattern */
+.bg-contour-sawah {
+  background-color: #FAF6EE;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='360' height='180' viewBox='0 0 360 180'%3E%3Cg fill='none' stroke='%235E8C54' stroke-width='1' opacity='0.09'%3E%3Cpath d='M-20 30 Q 90 -5, 180 30 T 380 30'/%3E%3Cpath d='M-20 65 Q 90 25, 180 65 T 380 65'/%3E%3Cpath d='M-20 100 Q 90 60, 180 100 T 380 100'/%3E%3Cpath d='M-20 135 Q 90 95, 180 135 T 380 135'/%3E%3Cpath d='M-20 170 Q 90 130, 180 170 T 380 170'/%3E%3C/g%3E%3C/svg%3E");
+  background-size: 360px 180px;
+}
+
+/* Subtle Bamboo Weave (Anyaman Bambu/Besek) Background Pattern */
+.bg-anyaman-bambu {
+  background-color: #F3ECDE;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='48' height='48' viewBox='0 0 48 48'%3E%3Cg fill='none' stroke='%238C4A27' stroke-width='0.9' opacity='0.06'%3E%3Cpath d='M0 12 L48 12 M0 36 L48 36 M12 0 L12 48 M36 0 L36 48'/%3E%3Cpath d='M0 0 L12 12 M24 0 L36 12 M12 12 L24 24 M36 12 L48 24 M0 24 L12 36 M24 24 L36 36 M12 36 L24 48 M36 36 L48 48'/%3E%3C/g%3E%3C/svg%3E");
+  background-size: 48px 48px;
+}
+
+/* Subtle Badge Styles */
+.badge-ready {
+  background-color: rgba(94, 140, 84, 0.14);
+  color: #2B5924;
+  border: 1px solid rgba(94, 140, 84, 0.32);
+}
+
+.badge-po {
+  background-color: rgba(140, 74, 39, 0.12);
+  color: #7A3D1C;
+  border: 1px solid rgba(140, 74, 39, 0.28);
+}
+
+.badge-alert {
+  background-color: #FEF2F2;
+  color: #B91C1C;
+  border: 1px solid rgba(185, 28, 28, 0.3);
+}
+
+/* Interactive transitions (subtle, immediate opacity: 1 for Figma capture) */
+.btn-gold {
+  background-color: var(--emas-panen);
+  color: #1E3A2A;
+  font-weight: 700;
+  transition: background-color 0.2s ease, transform 0.15s ease, box-shadow 0.2s ease;
+  box-shadow: 0 6px 18px -6px rgba(217, 155, 38, 0.55);
+}
+.btn-gold:hover {
+  background-color: var(--emas-hover);
+  transform: translateY(-1px);
+}
+
+.btn-forest {
+  background-color: var(--padi-tua);
+  color: #FAF6EE;
+  font-weight: 600;
+  transition: background-color 0.2s ease, transform 0.15s ease;
+}
+.btn-forest:hover {
+  background-color: var(--padi-hutan);
+  transform: translateY(-1px);
+}
+
+/* Custom Range Slider for Ketan Price Sensitivity */
+input[type="range"].slider-padi {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 100%;
+  height: 8px;
+  border-radius: 999px;
+  background: linear-gradient(90deg, #5E8C54 0%, #D99B26 55%, #B91C1C 100%);
+  outline: none;
+}
+input[type="range"].slider-padi::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  background: #FAF6EE;
+  border: 3px solid #1E3A2A;
+  box-shadow: 0 2px 6px rgba(30, 58, 42, 0.3);
+  cursor: pointer;
+}
+input[type="range"].slider-padi::-moz-range-thumb {
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  background: #FAF6EE;
+  border: 3px solid #1E3A2A;
+  box-shadow: 0 2px 6px rgba(30, 58, 42, 0.3);
+  cursor: pointer;
+}
+
+/* Clean Scrollbars inside Drawers */
+.slim-scroll::-webkit-scrollbar {
+  width: 6px;
+}
+.slim-scroll::-webkit-scrollbar-track {
+  background: rgba(30, 58, 42, 0.04);
+}
+.slim-scroll::-webkit-scrollbar-thumb {
+  background: rgba(30, 58, 42, 0.22);
+  border-radius: 999px;
+}
+
+/* QR Sticker Dashed Cut Border */
+.qr-sticker-frame {
+  background: #FFFFFF;
+  border: 1.8px dashed #8C4A27;
+  box-shadow: 0 10px 24px -14px rgba(30, 58, 42, 0.25);
+}
+
+/* Print Rules for QR Label Sticker (traceability.html & admin_bom.html) */
+@media print {
+  body {
+    background: #FFFFFF !important;
+  }
+  .no-print {
+    display: none !important;
+  }
+  .print-only-sticker {
+    border: 1.5px solid #1E3A2A !important;
+    box-shadow: none !important;
+    margin: 0 auto !important;
+    max-width: 320px !important;
+    page-break-inside: avoid;
+  }
+}
+
+/* Logo Emblem Helper */
+.brand-logo-emblem {
+  display: block;
+  width: 100%;
+  height: auto;
+  max-width: 180px;
+}
+
+/* Ensure zero unintended opacity hiding (siap konversi Figma html.to.design) */
+header, nav, main, section, aside, footer, article {
+  opacity: 1;
+}
+
+/* Tabular numerals for crisp Rupiah & KPI alignment */
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
+}
