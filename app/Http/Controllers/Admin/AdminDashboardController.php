@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
+use App\Http\Controllers\TraceabilityController;
 use App\Models\Ingredient;
 use App\Models\MarginAlert;
 use App\Models\Order;
@@ -264,16 +265,18 @@ class AdminDashboardController extends Controller
 
         $qrSvg = '';
         $traceUrl = '';
+        $verifyUrl = '';
         $timeline = [];
 
         if ($batch) {
             $traceUrl = route('trace.show', ['batch_code' => $batch->batch_code]);
+            $verifyUrl = TraceabilityController::verifyQrUrl($batch->batch_code);
             $qrSvg = (string) QrCode::format('svg')
                 ->size(132)
                 ->margin(1)
                 ->color(30, 58, 42)
                 ->backgroundColor(255, 255, 255)
-                ->generate($traceUrl);
+                ->generate($verifyUrl);
 
             $meta = $batch->product?->meta ?? [];
             $prodLabel = ProductCatalogMeta::tanggalIndo($batch->prod_date);
@@ -332,6 +335,7 @@ class AdminDashboardController extends Controller
             'batchDates' => $batchDates,
             'qrSvg' => $qrSvg,
             'traceUrl' => $traceUrl,
+            'verifyUrl' => $verifyUrl,
             'timeline' => $timeline,
         ]);
     }

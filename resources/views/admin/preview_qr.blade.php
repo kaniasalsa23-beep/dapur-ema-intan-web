@@ -9,9 +9,14 @@
             <p class="text-xs text-[#4D5E52]">Periksa tampilan traceability Farm-to-Table &amp; stiker QR sebelum ditempel pada kemasan</p>
         </div>
         @if($batch)
-            <a href="{{ $traceUrl }}" target="_blank" class="btn-gold px-4 py-2 rounded-xl text-xs font-extrabold">
-                Buka Halaman Publik &rarr;
-            </a>
+            <div class="flex flex-wrap items-center gap-2">
+                <a href="{{ route('trace.verify', ['batch_code' => $batch->batch_code]) }}" target="_blank" class="btn-forest px-4 py-2 rounded-xl text-xs font-extrabold">
+                    Hasil Scan QR &rarr;
+                </a>
+                <a href="{{ $traceUrl }}" target="_blank" class="btn-gold px-4 py-2 rounded-xl text-xs font-extrabold">
+                    Buka Halaman Publik &rarr;
+                </a>
+            </div>
         @endif
     </header>
 @endsection

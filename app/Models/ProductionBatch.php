@@ -16,6 +16,7 @@ class ProductionBatch extends Model
         'prod_date',
         'exp_date',
         'qr_token',
+        'passport_data',
     ];
 
     protected function casts(): array
@@ -23,6 +24,7 @@ class ProductionBatch extends Model
         return [
             'prod_date' => 'date',
             'exp_date' => 'date',
+            'passport_data' => 'array',
         ];
     }
 

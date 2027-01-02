@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Models\Order;
 use App\Models\ProductionBatch;
+use App\Models\StoreSetting;
 use App\Support\ProductCatalogMeta;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
@@ -57,6 +58,18 @@ class TraceabilityController extends Controller
     }
 
     /**
+     * Bangun URL halaman verifikasi resmi (/verifikasi/{batch_code}) berbasis APP_URL saat ini
+     * agar isi QR Code selalu siap dipindai dari ponsel.
+     */
+    public static function verifyQrUrl(string $batchCode): string
+    {
+        $appUrl = rtrim((string) config('app.url'), '/');
+        $relative = route('trace.verify', ['batch_code' => $batchCode], false);
+
+        return $appUrl !== '' ? $appUrl . $relative : route('trace.verify', ['batch_code' => $batchCode]);
+    }
+
+    /**
      * Halaman detail jejak asal bahan QR Code kemasan (/trace/{batch_code}).
      */
     public function show(string $batchCode): View
@@ -73,12 +86,13 @@ class TraceabilityController extends Controller
         }
 
         $traceUrl = route('trace.show', ['batch_code' => $batch->batch_code]);
+        $verifyUrl = self::verifyQrUrl($batch->batch_code);
         $qrSvg = (string) QrCode::format('svg')
             ->size(116)
             ->margin(1)
             ->color(30, 58, 42)
             ->backgroundColor(255, 255, 255)
-            ->generate($traceUrl);
+            ->generate($verifyUrl);
 
         $meta = $batch->product?->meta ?? [];
         $prodLabel = ProductCatalogMeta::tanggalIndo($batch->prod_date);
@@ -126,6 +140,112 @@ class TraceabilityController extends Controller
             'storyBody' => $meta['story_body'] ?? "Setiap kemasan {$batch->product?->name} dari Dapur Ema Intan lahir dari kerja sama erat dengan petani lokal {$supplierName} di Kabupaten Kuningan.",
             'notFound' => false,
             'searchedCode' => $code,
+        ]);
+    }
+
+    /**
+     * Halaman khusus hasil scan QR Code bergaya "Paspor Digital / Verifikasi Produk Resmi"
+     * (/verifikasi/{batch_code}) — mandiri, mobile-first, tanpa layout toko.
+     */
+    public function verify(string $batchCode): View
+    {
+        $code = strtoupper(trim($batchCode));
+
+        $batch = ProductionBatch::with([
+            'product.category',
+            'product.bomRecipes.ingredient',
+            'supplier',
+        ])
+            ->whereRaw('UPPER(batch_code) = ?', [$code])
+            ->first();
+
+        if (! $batch) {
+            abort(404, "Kode batch {$code} tidak ditemukan dalam sistem verifikasi resmi Dapur Ema Intan.");
+        }
+
+        $product = $batch->product;
+        $productCode = (string) ($product?->code ?? '');
+        $meta = $product?->meta ?? [];
+        $profile = ProductCatalogMeta::verifyProfile($productCode, $product?->name);
+        $saved = is_array($batch->passport_data) ? $batch->passport_data : [];
+        $pick = static fn (string $key, string $fallback = ''): string =>
+            trim((string) ($saved[$key] ?? '')) !== '' ? trim((string) $saved[$key]) : $fallback;
+
+        $profile['bentuk'] = $pick('bentuk', $profile['bentuk']);
+        $profile['tekstur'] = $pick('tekstur', $profile['tekstur']);
+        $profile['aroma'] = $pick('aroma', $profile['aroma']);
+        $profile['rasa'] = $pick('rasa', $profile['rasa']);
+        $profile['deskripsi'] = $pick('deskripsi', $profile['deskripsi']);
+        $profile['proses'] = $pick('proses', $profile['proses']);
+        $profile['penyimpanan'] = $pick('penyimpanan', $profile['penyimpanan']);
+        $profile['penyajian'] = $pick('penyajian', $profile['penyajian']);
+        $statusMutu = $pick('status_mutu', 'Lulus Uji Dapur • Tanpa Pengawet');
+        $catatanBahan = trim((string) ($saved['catatan_bahan'] ?? ''));
+
+        $emblem = $meta['emblem'] ?? 'opak_asin';
+        $photoRelPath = "images/{$emblem}.jpg";
+        $photoUrl = file_exists(public_path($photoRelPath)) ? asset($photoRelPath) : null;
+
+        $bomIngredients = collect();
+        if ($product && $product->bomRecipes->isNotEmpty()) {
+            $bomIngredients = $product->bomRecipes
+                ->filter(fn ($r) => $r->ingredient !== null && ! str_contains(strtolower($r->ingredient->name), 'kemasan'))
+                ->map(function ($recipe) {
+                    $ing = $recipe->ingredient;
+                    return [
+                        'name' => $ing->name,
+                        'supplier' => ProductCatalogMeta::supplierForIngredient($ing->name),
+                        'qty' => (float) $recipe->qty_per_unit,
+                        'unit' => $ing->unit,
+                    ];
+                })
+                ->values();
+        }
+
+        $fallbackIngredients = array_values(array_filter(array_map(
+            'trim',
+            explode(',', (string) ($meta['ingredients'] ?? ''))
+        )));
+
+        $prodLabel = ProductCatalogMeta::tanggalIndo($batch->prod_date);
+        $expLabel = ProductCatalogMeta::tanggalIndo($batch->exp_date);
+        $shelfDays = max(1, (int) ($product?->shelf_days ?? 1));
+        $shelfLabel = $product?->shelf_label ?? ($shelfDays . ' hari');
+        $panenLabel = ProductCatalogMeta::tanggalIndo($batch->prod_date->copy()->subDays(2));
+
+        $supplierName = $batch->supplier?->name ?? ($meta['default_supplier'] ?? 'Poktan Lokal Kuningan');
+        $supplierVillage = $batch->supplier?->village ?? 'Kab. Kuningan, Jawa Barat';
+        $supplierCommodity = $batch->supplier?->commodity ?? 'Bahan baku segar pilihan lokal';
+        $secondarySupplier = $meta['secondary_supplier'] ?? null;
+        if ($secondarySupplier && strcasecmp($secondarySupplier, $supplierName) === 0) {
+            $secondarySupplier = null;
+        }
+
+        $storeSetting = StoreSetting::current();
+
+        return view('trace.verify', [
+            'batch' => $batch,
+            'product' => $product,
+            'meta' => $meta,
+            'profile' => $profile,
+            'photoUrl' => $photoUrl,
+            'emblem' => $emblem,
+            'bomIngredients' => $bomIngredients,
+            'fallbackIngredients' => $fallbackIngredients,
+            'prodLabel' => $prodLabel,
+            'expLabel' => $expLabel,
+            'panenLabel' => $panenLabel,
+            'shelfDays' => $shelfDays,
+            'shelfLabel' => $shelfLabel,
+            'supplierName' => $supplierName,
+            'supplierVillage' => $supplierVillage,
+            'supplierCommodity' => $supplierCommodity,
+            'secondarySupplier' => $secondarySupplier,
+            'packagingLabel' => $pick('kemasan', (string) ($meta['packaging'] ?? $profile['kemasan'])),
+            'statusMutu' => $statusMutu,
+            'catatanBahan' => $catatanBahan,
+            'storeSetting' => $storeSetting,
+            'verifyUrl' => self::verifyQrUrl($batch->batch_code),
         ]);
     }
 }

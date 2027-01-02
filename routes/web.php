@@ -30,6 +30,7 @@ Route::middleware('auth')->group(function () {
 Route::get('/lacak-qr', [TraceabilityController::class, 'index'])->name('trace.index');
 Route::get('/lacak', [TraceabilityController::class, 'index'])->name('order.track');
 Route::get('/trace/{batch_code}', [TraceabilityController::class, 'show'])->name('trace.show');
+Route::get('/verifikasi/{batch_code}', [TraceabilityController::class, 'verify'])->name('trace.verify');
 
 // CAPTCHA SVG Lokal Offline (Refresh AJAX)
 Route::get('/captcha/{context}', [CaptchaController::class, 'refresh'])->name('captcha.refresh');
@@ -82,7 +83,7 @@ Route::prefix('admin')->group(function () {
         Route::put('/suppliers/{supplier}', [AdminSupplierQrController::class, 'updateSupplier'])->name('admin.suppliers.update');
         Route::delete('/suppliers/{supplier}', [AdminSupplierQrController::class, 'destroySupplier'])->name('admin.suppliers.destroy');
         Route::post('/batches', [AdminSupplierQrController::class, 'storeBatch'])->name('admin.batches.store');
-        Route::put('/batches/{batch}', [AdminSupplierQrController::class, 'updateBatch'])->name('admin.batches.update');
+        Route::match(['put', 'patch'], '/batches/{batch}', [AdminSupplierQrController::class, 'updateBatch'])->name('admin.batches.update');
         Route::delete('/batches/{batch}', [AdminSupplierQrController::class, 'destroyBatch'])->name('admin.batches.destroy');
 
         Route::get('/kalender-po', [\App\Http\Controllers\Admin\AdminPoQuotaController::class, 'index'])->name('admin.po_quotas');
@@ -91,7 +92,7 @@ Route::prefix('admin')->group(function () {
         Route::patch('/kalender-po/status', [\App\Http\Controllers\Admin\AdminPoQuotaController::class, 'quickStatus'])->name('admin.po_quotas.status');
         Route::delete('/kalender-po/{schedule}', [\App\Http\Controllers\Admin\AdminPoQuotaController::class, 'destroy'])->name('admin.po_quotas.destroy');
 
-        Route::get('/pratinjau-qr', [AdminDashboardController::class, 'previewQr'])->name('admin.preview_qr');
+        Route::get('/pratinjau-qr', fn () => redirect()->route('admin.suppliers_qr'))->name('admin.preview_qr');
 
         Route::get('/pengaturan-toko', [\App\Http\Controllers\Admin\AdminStoreSettingController::class, 'edit'])->name('admin.settings');
         Route::put('/pengaturan-toko', [\App\Http\Controllers\Admin\AdminStoreSettingController::class, 'update'])->name('admin.settings.update');

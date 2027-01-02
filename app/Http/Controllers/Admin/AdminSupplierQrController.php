@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
+use App\Http\Controllers\TraceabilityController;
 use App\Models\Product;
 use App\Models\ProductionBatch;
 use App\Models\Supplier;
@@ -17,11 +18,13 @@ use SimpleSoftwareIO\QrCode\Facades\QrCode;
 
 class AdminSupplierQrController extends Controller
 {
+    public const DEFAULT_STATUS_MUTU = 'Lulus Uji Dapur • Tanpa Pengawet';
+
     public function index(Request $request): View
     {
         $suppliers = Supplier::withCount('productionBatches')->orderBy('id')->get();
         $products = Product::with('category')->orderBy('id')->get();
-        $batches = ProductionBatch::with(['product', 'supplier'])
+        $batches = ProductionBatch::with(['product.category', 'supplier'])
             ->orderByDesc('prod_date')
             ->orderByDesc('id')
             ->get();
@@ -32,14 +35,76 @@ class AdminSupplierQrController extends Controller
             : ($batches->firstWhere('batch_code', 'PKT-260620-01') ?? $batches->first());
 
         $previewQrSvg = '';
+        $previewVerifyUrl = '';
         if ($previewBatch) {
-            $url = route('trace.show', ['batch_code' => $previewBatch->batch_code]);
+            $previewVerifyUrl = TraceabilityController::verifyQrUrl($previewBatch->batch_code);
             $previewQrSvg = (string) QrCode::format('svg')
                 ->size(112)
                 ->margin(1)
                 ->color(30, 58, 42)
                 ->backgroundColor(255, 255, 255)
-                ->generate($url);
+                ->generate($previewVerifyUrl);
+        }
+
+        // Data default profil produk untuk auto-fill collapsible form tambah batch
+        $productDefaults = [];
+        foreach ($products as $prod) {
+            $meta = ProductCatalogMeta::forCode($prod->code);
+            $prof = ProductCatalogMeta::verifyProfile($prod->code, $prod->name);
+            $productDefaults[(string) $prod->id] = [
+                'status_mutu' => self::DEFAULT_STATUS_MUTU,
+                'kemasan' => $meta['packaging'] ?? $prof['kemasan'],
+                'bentuk' => $prof['bentuk'],
+                'tekstur' => $prof['tekstur'],
+                'aroma' => $prof['aroma'],
+                'rasa' => $prof['rasa'],
+                'deskripsi' => $prof['deskripsi'],
+                'proses' => $prof['proses'],
+                'penyimpanan' => $prof['penyimpanan'],
+                'penyajian' => $prof['penyajian'],
+                'catatan_bahan' => '',
+            ];
+        }
+
+        // Data pre-fill modal "Edit Isi QR" per batch (prioritas passport_data, fallback default produk)
+        $batchesEditData = [];
+        foreach ($batches as $b) {
+            $prod = $b->product;
+            $meta = $prod ? ProductCatalogMeta::forCode($prod->code) : [];
+            $prof = ProductCatalogMeta::verifyProfile((string) ($prod?->code ?? ''), $prod?->name);
+            $saved = is_array($b->passport_data) ? $b->passport_data : [];
+            $pick = static fn (string $k, string $fallback = ''): string =>
+                trim((string) ($saved[$k] ?? '')) !== '' ? trim((string) $saved[$k]) : $fallback;
+
+            $emblem = $meta['emblem'] ?? 'opak_asin';
+            $photoRel = "images/{$emblem}.jpg";
+
+            $batchesEditData[(string) $b->id] = [
+                'id' => $b->id,
+                'product_id' => $b->product_id,
+                'batch_code' => $b->batch_code,
+                'product_name' => $prod?->name ?? 'Produk',
+                'product_code' => $prod?->code ?? '',
+                'category_name' => $prod?->category?->name ?? '',
+                'photo_url' => file_exists(public_path($photoRel)) ? asset($photoRel) : '',
+                'supplier_id' => $b->supplier_id,
+                'prod_date' => $b->prod_date?->toDateString() ?? '',
+                'exp_date' => $b->exp_date?->toDateString() ?? '',
+                'verify_url' => route('trace.verify', ['batch_code' => $b->batch_code]),
+                'update_url' => route('admin.batches.update', $b),
+                'has_custom' => ! empty(array_filter($saved, fn ($v) => trim((string) $v) !== '')),
+                'status_mutu' => $pick('status_mutu', self::DEFAULT_STATUS_MUTU),
+                'kemasan' => $pick('kemasan', (string) ($meta['packaging'] ?? $prof['kemasan'])),
+                'bentuk' => $pick('bentuk', $prof['bentuk']),
+                'tekstur' => $pick('tekstur', $prof['tekstur']),
+                'aroma' => $pick('aroma', $prof['aroma']),
+                'rasa' => $pick('rasa', $prof['rasa']),
+                'deskripsi' => $pick('deskripsi', $prof['deskripsi']),
+                'proses' => $pick('proses', $prof['proses']),
+                'penyimpanan' => $pick('penyimpanan', $prof['penyimpanan']),
+                'penyajian' => $pick('penyajian', $prof['penyajian']),
+                'catatan_bahan' => $pick('catatan_bahan', ''),
+            ];
         }
 
         return view('admin.suppliers_qr', [
@@ -48,6 +113,9 @@ class AdminSupplierQrController extends Controller
             'batches' => $batches,
             'previewBatch' => $previewBatch,
             'previewQrSvg' => $previewQrSvg,
+            'previewVerifyUrl' => $previewVerifyUrl,
+            'productDefaults' => $productDefaults,
+            'batchesEditData' => $batchesEditData,
         ]);
     }
 
@@ -160,6 +228,8 @@ class AdminSupplierQrController extends Controller
 
         $qrToken = 'dei-' . strtolower($batchCode) . '-' . strtolower(Str::random(6));
 
+        $passportData = $this->extractPassportData($request);
+
         $batch = ProductionBatch::create([
             'product_id' => $product->id,
             'supplier_id' => $supplierId,
@@ -167,6 +237,7 @@ class AdminSupplierQrController extends Controller
             'prod_date' => $prodDate->toDateString(),
             'exp_date' => $expDate->toDateString(),
             'qr_token' => $qrToken,
+            'passport_data' => $passportData,
         ]);
 
         return redirect()
@@ -175,5 +246,93 @@ class AdminSupplierQrController extends Controller
                 'success',
                 "Batch {$batch->batch_code} berhasil dibuat! Kedaluwarsa otomatis: " . ProductCatalogMeta::tanggalIndo($expDate) . '.'
             );
+    }
+
+    public function updateBatch(Request $request, ProductionBatch $batch): RedirectResponse|JsonResponse
+    {
+        $validated = $request->validate([
+            'supplier_id' => ['required', 'integer', 'exists:suppliers,id'],
+            'prod_date' => ['required', 'date'],
+            'exp_date' => ['required', 'date', 'after_or_equal:prod_date'],
+        ], [
+            'supplier_id.required' => 'Pemasok bahan utama wajib dipilih.',
+            'prod_date.required' => 'Tanggal produksi wajib diisi.',
+            'exp_date.required' => 'Batas aman konsumsi wajib diisi.',
+            'exp_date.after_or_equal' => 'Batas aman konsumsi tidak boleh lebih awal dari tanggal produksi.',
+        ]);
+
+        $passportData = $this->extractPassportData($request);
+
+        $batch->update([
+            'supplier_id' => (int) $validated['supplier_id'],
+            'prod_date' => Carbon::parse($validated['prod_date'])->toDateString(),
+            'exp_date' => Carbon::parse($validated['exp_date'])->toDateString(),
+            'passport_data' => $passportData,
+        ]);
+
+        $message = "Isi Paspor Digital QR untuk batch {$batch->batch_code} berhasil diperbarui! Halaman /verifikasi/{$batch->batch_code} langsung menampilkan data terbaru.";
+
+        if ($request->expectsJson()) {
+            return response()->json([
+                'ok' => true,
+                'batch' => $batch->fresh(['product', 'supplier']),
+                'verify_url' => route('trace.verify', ['batch_code' => $batch->batch_code]),
+                'message' => $message,
+            ]);
+        }
+
+        return redirect()
+            ->route('admin.suppliers_qr', ['preview' => $batch->batch_code])
+            ->with('success', $message);
+    }
+
+    /**
+     * Sanitasi & ambil field opsional Paspor Digital dari form tambah/edit batch.
+     */
+    private function extractPassportData(Request $request): ?array
+    {
+        $validated = $request->validate([
+            'passport' => ['nullable', 'array'],
+            'passport.status_mutu' => ['nullable', 'string', 'max:160'],
+            'passport.kemasan' => ['nullable', 'string', 'max:255'],
+            'passport.bentuk' => ['nullable', 'string', 'max:1000'],
+            'passport.tekstur' => ['nullable', 'string', 'max:1000'],
+            'passport.aroma' => ['nullable', 'string', 'max:1000'],
+            'passport.rasa' => ['nullable', 'string', 'max:1000'],
+            'passport.deskripsi' => ['nullable', 'string', 'max:2000'],
+            'passport.proses' => ['nullable', 'string', 'max:2000'],
+            'passport.penyimpanan' => ['nullable', 'string', 'max:1200'],
+            'passport.penyajian' => ['nullable', 'string', 'max:1200'],
+            'passport.catatan_bahan' => ['nullable', 'string', 'max:1500'],
+        ]);
+
+        $raw = $validated['passport'] ?? [];
+        if (! is_array($raw) || empty($raw)) {
+            return null;
+        }
+
+        $allowed = [
+            'status_mutu',
+            'kemasan',
+            'bentuk',
+            'tekstur',
+            'aroma',
+            'rasa',
+            'deskripsi',
+            'proses',
+            'penyimpanan',
+            'penyajian',
+            'catatan_bahan',
+        ];
+
+        $clean = [];
+        foreach ($allowed as $key) {
+            $val = trim((string) ($raw[$key] ?? ''));
+            if ($val !== '') {
+                $clean[$key] = $val;
+            }
+        }
+
+        return ! empty($clean) ? $clean : null;
     }
 }

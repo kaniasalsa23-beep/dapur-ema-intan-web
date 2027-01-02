@@ -69,10 +69,6 @@
                     <svg class="w-4 h-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/><path d="M14 14h3v3h-3zM20 14v3h-1M14 20h7"/></svg>
                     <span>Master Pemasok &amp; QR</span>
                 </a>
-                <a href="{{ route('admin.preview_qr') }}" class="{{ $navCls(request()->routeIs('admin.preview_qr')) }}">
-                    <svg class="w-4 h-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
-                    <span>Pratinjau Lacak QR</span>
-                </a>
                 <a href="{{ route('admin.settings') }}" class="{{ $navCls(request()->routeIs('admin.settings*')) }}">
                     <svg class="w-4 h-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1"><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"/><circle cx="12" cy="10" r="3"/></svg>
                     <span>Pengaturan Toko &amp; Maps</span>
